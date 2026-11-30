@@ -8,7 +8,7 @@ module Tests =
     let config10k = { FsCheckConfig.defaultConfig with maxTest = 10000}
     // bug somewhere:  registering arbitrary generators causes Expecto VS test adapter not to work
     //let config10k = { FsCheckConfig.defaultConfig with maxTest = 10000; arbitrary = [typeof<Generators>] }
-    let configReplay = { FsCheckConfig.defaultConfig with maxTest = 10000 ; replay = Some <| (1940624926, 296296394) }
+    let configReplay = { FsCheckConfig.defaultConfig with maxTest = 10000 ; replay = Some (1940624926UL, 296296394UL, None) }
 
     module Expect =
         let equalHashMaps (m : HashMapOkasaki<'a, 'b>) (hm : HashMapOkasaki<'a, 'b>) =

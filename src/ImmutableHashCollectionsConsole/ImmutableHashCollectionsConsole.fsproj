@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netcoreapp3.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>ImmutableHashCollectionsConsole</RootNamespace>
     <AssemblyName>ImmutableHashCollectionsConsole</AssemblyName>
     <Name>ImmutableHashCollectionsConsole</Name>
@@ -14,5 +14,4 @@
   <ItemGroup>
     <ProjectReference Include="..\ImmutableHashCollections\ImmutableHashCollections.fsproj"></ProjectReference>
   </ItemGroup>
-  <Import Project="..\..\.paket\Paket.Restore.targets" />
 </Project>
