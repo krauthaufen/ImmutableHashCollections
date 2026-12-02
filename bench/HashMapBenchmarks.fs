@@ -12,9 +12,18 @@ type HcMap<'K, 'V when 'K : equality> = FSharp.HashCollections.HashMap<'K, 'V>
 module HcMap = FSharp.HashCollections.HashMap
 type LeMap<'K, 'V> = LanguageExt.HashMap<'K, 'V>
 
+type HamtMap<'K, 'V> = Hamt.Adaptive.HashMap<'K, 'V>
+module HamtMap = Hamt.Adaptive.HashMap
+
 module FdaDelta =
     open FSharp.Data.Adaptive
     let compute (a : HashMap<int, int>) (b : HashMap<int, int>) = HashMap.computeDelta a b
+    let apply (a : HashMap<int, int>) (d : HashMapDelta<int, int>) = HashMap.applyDelta a d
+
+module HamtDelta =
+    open Hamt.Adaptive
+    let compute (a : HashMap<int, int>) (b : HashMap<int, int>) = HashMap.computeDelta a b
+    let apply (a : HashMap<int, int>) (d : HashMapDelta<int, int>) = HashMap.applyDelta a d
 
 /// All contenders holding the same N random int keys.
 type Instance =
@@ -22,6 +31,7 @@ type Instance =
         okasaki     : HashMapOkasaki<int, int>
         adaptiveOld : HashMapAdaptive<int, int>
         fda         : FdaMap<int, int>
+        hamt        : HamtMap<int, int>
         fsharp      : Map<int, int>
         system      : ImmutableDictionary<int, int>
         fsharpx     : PersistentHashMap<int, int>
@@ -53,6 +63,7 @@ module Instance =
             okasaki = HashMapOkasaki.ofList list
             adaptiveOld = HashMapAdaptive.OfList list
             fda = FdaMap.ofList list
+            hamt = HamtMap.ofList list
             fsharp = Map.ofList list
             fsharpx = PersistentHashMap.ofSeq list
             system = (ImmutableDictionary.Empty, list) ||> List.fold (fun d (k, v) -> d.SetItem(k, v))
@@ -72,6 +83,7 @@ module Instance =
         check "HashMapOkasaki" (fun k -> HashMapOkasaki.containsKey k i.okasaki)
         check "HashMapAdaptiveOld" (fun k -> HashMapAdaptive.containsKey k i.adaptiveOld)
         check "FDA" (fun k -> FdaMap.containsKey k i.fda)
+        check "Hamt" (fun k -> HamtMap.containsKey k i.hamt)
         check "FSharpMap" (fun k -> Map.containsKey k i.fsharp)
         check "ImmutableDictionary" (fun k -> i.system.ContainsKey k)
         check "FSharpX" (fun k -> PersistentHashMap.containsKey k i.fsharpx)
@@ -110,6 +122,11 @@ type AddBenchmark() =
     member x.FDA_add() =
         let mutable h = x.instance.fda
         for key in x.instance.nonExisting do h <- FdaMap.add key -123 h
+        h
+    [<Benchmark>]
+    member x.Hamt_add() =
+        let mutable h = x.instance.hamt
+        for key in x.instance.nonExisting do h <- HamtMap.add key -123 h
         h
     [<Benchmark>]
     member x.ImTools_add() =
@@ -163,6 +180,11 @@ type UpdateBenchmark() =
         for key in x.instance.existing do h <- FdaMap.add key -123 h
         h
     [<Benchmark>]
+    member x.Hamt_update() =
+        let mutable h = x.instance.hamt
+        for key in x.instance.existing do h <- HamtMap.add key -123 h
+        h
+    [<Benchmark>]
     member x.ImTools_update() =
         let mutable h = x.instance.imtools
         for key in x.instance.existing do h <- ImHashMap.AddOrUpdate<int>(h, key, -123)
@@ -212,6 +234,11 @@ type RemoveBenchmark() =
     member x.FDA_remove() =
         let mutable h = x.instance.fda
         for key in x.instance.existing do h <- FdaMap.remove key h
+        h
+    [<Benchmark>]
+    member x.Hamt_remove() =
+        let mutable h = x.instance.hamt
+        for key in x.instance.existing do h <- HamtMap.remove key h
         h
     [<Benchmark>]
     member x.ImTools_remove() =
@@ -266,6 +293,12 @@ type LookupBenchmark() =
         let h = x.instance.fda
         let mutable c = 0
         for key in x.Keys do if FdaMap.containsKey key h then c <- c + 1
+        c
+    [<Benchmark>]
+    member x.Hamt_containsKey() =
+        let h = x.instance.hamt
+        let mutable c = 0
+        for key in x.Keys do if HamtMap.containsKey key h then c <- c + 1
         c
     [<Benchmark>]
     member x.ImTools_containsKey() =
@@ -335,6 +368,8 @@ type OfArrayBenchmark() =
     [<Benchmark(Baseline = true)>]
     member x.FDA_ofArray() = FdaMap.ofArray list
     [<Benchmark>]
+    member x.Hamt_ofArray() = HamtMap.ofArray list
+    [<Benchmark>]
     member x.ImTools_ofArray() =
         let mutable res = ImHashMap<int, int>.Empty
         for (k, v) in list do res <- ImHashMap.AddOrUpdate<int>(res, k, v)
@@ -371,6 +406,8 @@ type ToArrayBenchmark() =
     [<Benchmark(Baseline = true)>]
     member x.FDA_toArray() = FdaMap.toArray x.instance.fda
     [<Benchmark>]
+    member x.Hamt_toArray() = HamtMap.toArray x.instance.hamt
+    [<Benchmark>]
     member x.ImTools_toArray() = ImHashMap.Enumerate<int>(x.instance.imtools) |> Seq.toArray
     [<Benchmark>]
     member x.FSharpMap_toArray() = Map.toArray x.instance.fsharp
@@ -395,6 +432,10 @@ type ComputeDeltaBenchmark() =
     let mutable okasakiDst = HashMapOkasaki.empty
     let mutable fdaBase = FdaMap.empty
     let mutable fdaDst = FdaMap.empty
+    let mutable hamtBase = HamtMap.empty
+    let mutable hamtDst = HamtMap.empty
+    let mutable fdaDelta = FSharp.Data.Adaptive.HashMapDelta.empty
+    let mutable hamtDelta = Hamt.Adaptive.HashMapDelta.empty
 
     [<GlobalSetup>]
     member x.Setup() =
@@ -402,9 +443,11 @@ type ComputeDeltaBenchmark() =
         adaptiveBase <- i.adaptiveOld
         okasakiBase <- i.okasaki
         fdaBase <- i.fda
+        hamtBase <- i.hamt
         let mutable a = i.adaptiveOld
         let mutable o = i.okasaki
         let mutable f = i.fda
+        let mutable h = i.hamt
         let rand = System.Random(42)
         for _ in 1 .. 10 do
             if rand.NextDouble() > 0.5 then
@@ -412,14 +455,19 @@ type ComputeDeltaBenchmark() =
                 a <- HashMapAdaptive.add key key a
                 o <- HashMapOkasaki.add key key o
                 f <- FdaMap.add key key f
+                h <- HamtMap.add key key h
             else
                 let key = i.existing.[rand.Next(i.existing.Length)]
                 a <- HashMapAdaptive.remove key a
                 o <- HashMapOkasaki.remove key o
                 f <- FdaMap.remove key f
+                h <- HamtMap.remove key h
         adaptiveDst <- a
         okasakiDst <- o
         fdaDst <- f
+        hamtDst <- h
+        fdaDelta <- FdaDelta.compute fdaBase fdaDst
+        hamtDelta <- HamtDelta.compute hamtBase hamtDst
 
     [<Benchmark>]
     member x.HashMapOkasaki_computeDelta() = HashMapOkasaki.computeDelta okasakiBase okasakiDst
@@ -427,3 +475,40 @@ type ComputeDeltaBenchmark() =
     member x.HashMapAdaptiveOld_computeDelta() = HashMapAdaptive.computeDelta adaptiveBase adaptiveDst
     [<Benchmark(Baseline = true)>]
     member x.FDA_computeDelta() = FdaDelta.compute fdaBase fdaDst
+    [<Benchmark>]
+    member x.Hamt_computeDelta() = HamtDelta.compute hamtBase hamtDst
+
+[<MemoryDiagnoser>]
+type ApplyDeltaBenchmark() =
+    [<DefaultValue; Params(10, 100, 1000, 10000, 100000)>]
+    val mutable public N : int
+
+    let mutable fdaBase = FdaMap.empty
+    let mutable hamtBase = HamtMap.empty
+    let mutable fdaDelta = FSharp.Data.Adaptive.HashMapDelta.empty
+    let mutable hamtDelta = Hamt.Adaptive.HashMapDelta.empty
+
+    [<GlobalSetup>]
+    member x.Setup() =
+        let i = Instance.create x.N
+        fdaBase <- i.fda
+        hamtBase <- i.hamt
+        let mutable f = i.fda
+        let mutable h = i.hamt
+        let rand = System.Random(42)
+        for _ in 1 .. 10 do
+            if rand.NextDouble() > 0.5 then
+                let key = i.nonExisting.[rand.Next(i.nonExisting.Length)]
+                f <- FdaMap.add key key f
+                h <- HamtMap.add key key h
+            else
+                let key = i.existing.[rand.Next(i.existing.Length)]
+                f <- FdaMap.remove key f
+                h <- HamtMap.remove key h
+        fdaDelta <- FdaDelta.compute fdaBase f
+        hamtDelta <- HamtDelta.compute hamtBase h
+
+    [<Benchmark(Baseline = true)>]
+    member x.FDA_applyDelta() = FdaDelta.apply fdaBase fdaDelta
+    [<Benchmark>]
+    member x.Hamt_applyDelta() = HamtDelta.apply hamtBase hamtDelta

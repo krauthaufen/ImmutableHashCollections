@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <AssemblyName>HamtCollections</AssemblyName>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <WarningLevel>3</WarningLevel>
+    <NoWarn>$(NoWarn);FS0044;FS3370</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HamtCollections.Tests" />
+    <Compile Include="ShallowEquality.fs" />
+    <Compile Include="Equality.fs" />
+    <Compile Include="FableHelpers.fs" />
+    <Compile Include="HashNodes.fs" />
+    <Compile Include="HashCollections.fs" />
+    <Compile Include="Operations.fs" />
+    <Compile Include="HashSetDelta.fs" />
+    <Compile Include="HashMapDelta.fs" />
+    <Compile Include="Deltas.fs" />
+    <Compile Include="Traceable.fs" />
+    <Compile Include="Instances.fs" />
+    <Compile Include="CountingHashSet.fs" />
+  </ItemGroup>
+</Project>

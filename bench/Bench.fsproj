@@ -8,12 +8,14 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="HashMapBenchmarks.fs" />
+    <Compile Include="FdaVsHamtBenchmarks.fs" />
     <Compile Include="OrderedMapBenchmarks.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\ImmutableHashCollections\ImmutableHashCollections.fsproj" />
     <ProjectReference Include="..\src\OrderedCollections\OrderedCollections.fsproj" />
+    <ProjectReference Include="..\src\HamtCollections\HamtCollections.fsproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />

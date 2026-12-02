@@ -22,6 +22,7 @@ HASH = {
     "OfArrayBenchmark": ("ofArray", True),
     "ToArrayBenchmark": ("toArray", True),
     "ComputeDeltaBenchmark": ("computeDelta (10 edits)", False),
+    "ApplyDeltaBenchmark": ("applyDelta (10 edits)", False),
 }
 
 
@@ -75,6 +76,15 @@ def load(directory):
                         ns /= n
                         alloc = alloc / n if alloc is not None else None
                     rows.append(("hash", op, contender, r["Runtime"], n, ns, alloc))
+                elif cls == "BinaryBenchmark":
+                    rows.append(("binary", "%s, %s operand, %s keys" % (rest, r["Scenario"], r["Keys"]), contender, r["Runtime"], n, ns, alloc))
+                elif cls == "UnaryBenchmark":
+                    rows.append(("unary", "%s, %s keys" % (rest, r["Keys"]), contender, r["Runtime"], n, ns, alloc))
+                elif cls == "PointBenchmark":
+                    if ns is not None:
+                        ns /= n
+                        alloc = alloc / n if alloc is not None else None
+                    rows.append(("point", "%s, %s keys" % (rest, r["Keys"]), contender, r["Runtime"], n, ns, alloc))
                 else:
                     rows.append(("ordered", rest, contender, r["Runtime"], n, ns, alloc))
     return rows
@@ -112,6 +122,9 @@ def main():
                       key=lambda s: [int(x) for x in re.findall(r"\d+", s)], reverse=True)
     for suite, title, note in [
         ("hash", "Hash maps", "Time and allocation per element (per call for computeDelta), `int` keys and values."),
+        ("point", "FDA against the trie: single key operations", "Time and allocation per element."),
+        ("binary", "FDA against the trie: binary operations", "Time and allocation per call. Operands: random = independent with half of the keys in common, disjoint, equal = same content built separately, small = N keys against 10, edit = the first operand after 10 adds and removes."),
+        ("unary", "FDA against the trie: other operations", "Time and allocation per call on a collection of N elements."),
         ("ordered", "Ordered maps", "Time per benchmark call, `int` keys and values; F# `Map` is FSharp.Core's."),
     ]:
         mine = [r for r in rows if r[0] == suite]
